@@ -11,7 +11,7 @@ router.get('/:channelId', authMiddleware, async (req, res) => {
     
     // Check membership
     const chan = await store.getChannelById(channelId);
-    if (!chan || !chan.members.includes(req.user.id)) {
+    if (!await require('../social').canUse(req.user.id,chan)) {
       return res.status(403).json({ error: 'Access denied to this channel' });
     }
 
@@ -32,7 +32,7 @@ router.get('/thread/:parentId', authMiddleware, async (req, res) => {
     if (!msg) return res.status(404).json({ error: 'Message not found' });
     
     const chan = await store.getChannelById(msg.channelId);
-    if (!chan || !chan.members.includes(req.user.id)) {
+    if (!await require('../social').canUse(req.user.id,chan)) {
       return res.status(403).json({ error: 'Access denied to this thread' });
     }
 

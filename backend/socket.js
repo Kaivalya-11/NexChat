@@ -1,3 +1,47 @@
+const social=require('./social');
+function syncRoom(members,channelId,join){
+  if(!ioInstance)return;
+  for(const member of members){
+    for(const id of userSockets.get(String(member))||[]){
+      const socket=ioInstance.sockets.sockets.get(id);
+      if(join)socket?.join(channelId);else socket?.leave(channelId);
+      socket?.emit('channel-details-changed',{channelId});
+    }
+  }
+}
+async function presence(userId,user){
+  if(!user)return;
+  const me=await store.UserModel.findById(userId).select('friends');
+  const excluded=await social.hidden(userId);
+  for(const id of social.ids(me?.friends)){
+    if(!excluded.includes(id))notifyUser(id,'presence-update',{
+      userId,status:user.status,lastSeen:user.lastSeen,user:{statusText:user.statusText}
+    });
+  }
+}
+function guardSocial(socket,userId){
+  socket.use(async ([event,data,ack],next)=>{
+    const deny=()=>{
+      if(typeof ack==='function')ack({error:'This conversation is unavailable.'});
+      next(new Error('Conversation unavailable'));
+    };
+    try{
+      if(event==='webrtc-signal'){
+        if(!social.valid(data?.toUserId)||await social.blocked(userId,data.toUserId)||
+          !await store.ChannelModel.exists({isGroup:false,members:{$size:2,$all:[userId,data.toUserId]}}))return deny();
+      }
+      const id=event==='join-channel'?data:data?.channelId;
+      if(id || ['send-message','call-user','accept-call','call-toggle-media','typing-start','typing-stop'].includes(event)){
+        if(!social.valid(id))return deny();
+        const channel=await store.getChannelById(id);
+        if(!await social.canUse(userId,channel))return deny();
+        if(['call-user','accept-call','reject-call','end-call','call-toggle-media'].includes(event)&&channel.isGroup)return deny();
+      }
+      next();
+    }catch{deny();}
+  });
+  socket.on('error',()=>{});
+}
 const jwt = require('jsonwebtoken');
 const store = require('./store');
 const { JWT_SECRET } = require('./middleware/auth');
@@ -65,6 +109,7 @@ function initSocket(io) {
   io.on('connection', async (socket) => {
     const userId = socket.user.id;
     const username = socket.user.username;
+    guardSocial(socket,userId);
 
     if (!userSockets.has(userId)) {
       userSockets.set(userId, new Set());
@@ -73,12 +118,7 @@ function initSocket(io) {
     socketUserMap.set(socket.id, userId);
 
     const userProfile = await store.updateUser(userId, { status: 'online', lastSeen: new Date().toISOString() });
-    io.emit('presence-update', {
-      userId,
-      status: 'online',
-      lastSeen: new Date().toISOString(),
-      user: userProfile
-    });
+    await presence(userId,userProfile);
 
     console.log(`🔌 Socket connected: ${username} (${socket.id})`);
 
@@ -406,8 +446,9 @@ function initSocket(io) {
       try {
         const result = await store.deleteChannel(channelId, userId);
         if (result) {
-          io.to(channelId).emit('channel-deleted', { channelId, action: result.action, userId });
-          io.emit('channel-details-changed', { channelId });
+          if(result.action==='left') syncRoom([userId],channelId,false);
+          else io.to(channelId).emit('channel-deleted', {channelId,action:result.action,userId});
+          io.to(channelId).emit('channel-details-changed',{channelId});
           if (typeof callback === 'function') callback({ success: true, result });
         }
       } catch (err) {
@@ -423,13 +464,7 @@ function initSocket(io) {
     socket.on('update-status', async ({ status, statusText }) => {
       try {
         const updated = await store.updateUser(userId, { status, statusText });
-        io.emit('presence-update', {
-          userId,
-          status,
-          statusText,
-          lastSeen: new Date().toISOString(),
-          user: updated
-        });
+        await presence(userId,updated);
       } catch (err) {
         console.error('Error updating socket status:', err);
       }
@@ -444,12 +479,7 @@ function initSocket(io) {
           userSockets.delete(userId);
           const nowIso = new Date().toISOString();
           const updatedUser = await store.updateUser(userId, { status: 'offline', lastSeen: nowIso });
-          io.emit('presence-update', {
-            userId,
-            status: 'offline',
-            lastSeen: nowIso,
-            user: updatedUser
-          });
+          await presence(userId,updatedUser);
         }
       }
       socketUserMap.delete(socket.id);
@@ -511,6 +541,7 @@ function broadcastMaintenance(maintenance) {
 }
 
 module.exports = {
+  syncRoom,
   initSocket,
   disconnectUserSockets,
   notifyUser,

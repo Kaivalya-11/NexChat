@@ -2,6 +2,15 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
 const UserSchema = new mongoose.Schema({
+  blocked: [{type:mongoose.Schema.Types.ObjectId,ref:'User'}],
+  discoverable: {type:Boolean,default:true},
+  allowFriends: {type:Boolean,default:true},
+  allowRequests: {type:Boolean,default:true},
+  showMutual: {type:Boolean,default:true},
+  interests: [String],
+  city: {type:String,default:''},
+  nearbyUntil:Date,
+  circles: [{name:String,status:String,expires:Date,members:[{type:mongoose.Schema.Types.ObjectId,ref:'User'}]}],
   username: { type: String, required: true, unique: true },
   email: { type: String, required: true },
   password: { type: String, required: true },
@@ -45,6 +54,7 @@ const FriendRequestSchema = new mongoose.Schema({
 });
 
 const ChannelSchema = new mongoose.Schema({
+  community: {type:String,enum:['public','private'],index:true},
   name: { type: String, required: true },
   description: { type: String, default: '' },
   isGroup: { type: Boolean, default: true },
@@ -313,6 +323,8 @@ const store = {
       filter.isAdmin = { $ne: true };
       filter.role = { $ne: 'admin' };
     }
+    filter._id.$nin = await require('./social').hidden(requestingUserId);
+    filter.$or = [{ discoverable: { $ne:false } }, { friends: requestingUserId }];
     const users = await UserModel.find(filter, { password: 0 });
     return users.map(formatPublicUser);
   },
@@ -321,7 +333,7 @@ const store = {
     const requestingUser = await UserModel.findById(currentUserId);
     const filter = {
       _id: { $ne: currentUserId },
-      username: { $regex: new RegExp(query, 'i') }
+      username: { $regex: new RegExp(Array.from(String(query).slice(0,60)).map(ch => '.*+?^$()[]{}|\\'.includes(ch) ? '\\' + ch : ch).join(''), 'i') }
     };
     // Regular users cannot find/DM the admin account
     const isAdminUser = requestingUser && (requestingUser.isAdmin || requestingUser.role === 'admin');
@@ -329,6 +341,8 @@ const store = {
       filter.isAdmin = { $ne: true };
       filter.role = { $ne: 'admin' };
     }
+    filter._id.$nin = await require('./social').hidden(currentUserId);
+    filter.$or = [{ discoverable: { $ne:false } }, { friends: currentUserId }];
     const users = await UserModel.find(filter, { password: 0 }).limit(20);
     return users.map(formatPublicUser);
   },
@@ -356,6 +370,8 @@ const store = {
 
   async sendFriendRequest(fromId, toId) {
     if (fromId.toString() === toId.toString()) throw new Error("Cannot send request to yourself");
+    const relation = await require('./social').contact(fromId,toId);
+    if(!relation?.other.allowFriends) throw Error('Friend requests unavailable');
     const user = await UserModel.findById(fromId);
     if (user.friends.includes(toId)) throw new Error("Already friends");
     
@@ -376,6 +392,7 @@ const store = {
     if (!req) throw new Error("Request not found");
     if (req.to.toString() !== userId.toString()) throw new Error("Unauthorized");
     
+    if(await require('./social').blocked(req.from,req.to)) throw Error('Unavailable');
     await UserModel.findByIdAndUpdate(req.from, { $addToSet: { friends: req.to } });
     await UserModel.findByIdAndUpdate(req.to, { $addToSet: { friends: req.from } });
     
@@ -393,6 +410,9 @@ const store = {
   },
   
   async removeFriend(userId, friendId) {
+    for(const [owner,removed] of [[userId,friendId],[friendId,userId]]){
+      await UserModel.updateOne({_id:owner,'circles.members':removed},{$pull:{'circles.$[].members':removed}});
+    }
     await UserModel.findByIdAndUpdate(userId, { $pull: { friends: friendId } });
     await UserModel.findByIdAndUpdate(friendId, { $pull: { friends: userId } });
     return true;
@@ -400,7 +420,9 @@ const store = {
 
   async getChannelsForUser(userId) {
     const requestingUser = await UserModel.findById(userId);
-    const channels = await ChannelModel.find({ members: userId }).sort({ updatedAt: -1 });
+    const excluded = await require('./social').hidden(userId);
+    const channels = (await ChannelModel.find({ members: userId }).sort({ updatedAt: -1 }))
+      .filter(c => c.isGroup || !c.members.some(id=>excluded.includes(String(id))));
 
     if (requestingUser && (requestingUser.isAdmin || requestingUser.role === 'admin')) {
       // Admin sees everything
@@ -441,27 +463,6 @@ const store = {
     return formatChannel(created);
   },
 
-  async getOrCreateDM(userAId, userBId) {
-    if (userAId === userBId) return null;
-    let dm = await ChannelModel.findOne({
-      isGroup: false,
-      members: { $all: [userAId, userBId], $size: 2 }
-    });
-    if (!dm) {
-      const userA = await UserModel.findById(userAId);
-      const userB = await UserModel.findById(userBId);
-      const dmName = `DM: ${userA?.username} & ${userB?.username}`;
-      dm = await ChannelModel.create({
-        name: dmName,
-        description: 'Direct Message',
-        isGroup: false,
-        members: [userAId, userBId],
-        admins: [userAId, userBId],
-        owner: userAId
-      });
-    }
-    return formatChannel(dm);
-  },
 
   async updateChannel(id, updates) {
     const updated = await ChannelModel.findByIdAndUpdate(id, { $set: { ...updates, updatedAt: new Date() } }, { returnDocument: 'after' });
@@ -573,8 +574,7 @@ const store = {
   },
 
   async searchMessages(query, channelId = null, userId) {
-    const userChannels = await ChannelModel.find({ members: userId }).select('_id');
-    const allowedChannelIds = userChannels.map(c => c._id);
+    const allowedChannelIds = (await this.getChannelsForUser(userId)).map(c => c.id);
 
     const filter = { $text: { $search: query } };
     if (channelId) {
@@ -950,6 +950,7 @@ function formatChannel(doc) {
     name: obj.name,
     description: obj.description,
     isGroup: obj.isGroup,
+    community: obj.community,
     members: obj.members.map(m => m.toString()),
     admins: obj.admins.map(a => a.toString()),
     owner: obj.owner ? obj.owner.toString() : null,

@@ -1,3 +1,5 @@
+const social=require('../social');
+const {syncRoom}=require('../socket');
 const express = require('express');
 const router = express.Router();
 const store = require('../store');
@@ -21,6 +23,7 @@ router.post('/', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'Channel name is required' });
     }
 
+    if(!await social.canInvite(req.user.id,members))return res.status(403).json({error:'Only friends can be invited.'});
     const memberSet = new Set([req.user.id, ...members]);
     const newChan = await store.createChannel({
       name: name.trim().toLowerCase().replace(/\s+/g, '-'),
@@ -32,6 +35,7 @@ router.post('/', authMiddleware, async (req, res) => {
       avatar: ''
     });
 
+    syncRoom(newChan.members,newChan.id,true);
     res.status(201).json(newChan);
   } catch (err) {
     res.status(500).json({ error: 'Failed to create channel' });
@@ -45,10 +49,14 @@ router.post('/dm', authMiddleware, async (req, res) => {
     if (!targetUserId) {
       return res.status(400).json({ error: 'Target user ID is required' });
     }
+    const access=await social.direct(req.user.id,targetUserId);
+    if(access==='request')return res.status(403).json({code:'REQUEST_REQUIRED',error:'Send a message request in Discover first.'});
+    if(access!=='open')return res.status(403).json({error:'Direct messages unavailable.'});
     const dm = await store.getOrCreateDM(req.user.id, targetUserId);
     if (!dm) {
       return res.status(400).json({ error: 'Cannot create DM with yourself' });
     }
+    syncRoom(dm.members,dm.id,true);
     res.json(dm);
   } catch (err) {
     res.status(500).json({ error: 'Failed to open DM channel' });
@@ -66,6 +74,7 @@ router.get('/:id', authMiddleware, async (req, res) => {
 
     const isMember = channel.members.some(m => (m._id || m).toString() === req.user.id);
     const isSysAdmin = Boolean(req.user.isAdmin || req.user.role === 'admin');
+    if(!channel.isGroup && isMember && !await social.canUse(req.user.id,{isGroup:false,members:channel.members.map(m=>String(m._id))}))return res.status(403).json({error:'Unavailable'});
     if (!isMember && !isSysAdmin) {
       return res.status(403).json({ error: 'Access denied: You are not a member of this channel' });
     }
@@ -130,9 +139,11 @@ router.post('/:id/members', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'Only channel admins can add members' });
     }
 
+    if(!chan.isGroup || !await social.canInvite(req.user.id,[userId])) return res.status(403).json({error:'Only friends can be invited to groups.'});
     if (!chan.members.includes(userId)) {
       const updatedMembers = [...chan.members, userId];
       const updated = await store.updateChannel(req.params.id, { members: updatedMembers });
+      syncRoom([userId],chan.id,true);
       return res.json(updated);
     }
     res.json(chan);
@@ -155,9 +166,11 @@ router.delete('/:id/members/:userId', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'Permission denied to remove member' });
     }
 
+    if(!chan.isGroup || (chan.community && chan.owner===userId))return res.status(403).json({error:'Cannot remove this member.'});
     const updatedMembers = chan.members.filter(m => m !== userId);
     const updatedAdmins = chan.admins.filter(a => a !== userId);
     const updated = await store.updateChannel(id, { members: updatedMembers, admins: updatedAdmins });
+    syncRoom([userId],id,false);
     res.json(updated);
   } catch (err) {
     res.status(500).json({ error: 'Failed to remove member' });
@@ -212,6 +225,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     const result = await store.deleteChannel(req.params.id, req.user.id);
     if (!result) return res.status(404).json({ error: 'Channel not found' });
+    if(result.action==='left')syncRoom([req.user.id],req.params.id,false);
     res.json(result);
   } catch (err) {
     res.status(403).json({ error: err.message || 'Failed to delete channel' });

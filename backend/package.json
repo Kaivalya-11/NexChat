@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "bootstrap:admin": "node scripts/bootstrap-admin.js"
+    "bootstrap:admin": "node scripts/bootstrap-admin.js",
+    "test:social": "node test_social.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -18,5 +19,9 @@
     "multer": "^2.4.0",
     "multer-storage-cloudinary": "^4.0.0",
     "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "mongodb-memory-server-core": "^12.1.0",
+    "socket.io-client": "^4.8.4"
   }
 }
