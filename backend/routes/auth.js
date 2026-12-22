@@ -19,8 +19,8 @@ router.post('/register', authRateLimiter, async (req, res) => {
     }
 
     // Prevent impersonating the admin account or using reserved system handles
-    const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'Kaivalya';
-    const reservedUsernames = [ADMIN_USERNAME.toLowerCase(), 'admin', 'administrator', 'root', 'system', 'moderator', 'mod', 'nexchat'];
+    const reservedUsernames = ['admin', 'administrator', 'root', 'system', 'moderator', 'mod', 'nexchat'];
+    if (process.env.ENABLE_ADMIN_ACCOUNTS === 'true') reservedUsernames.push((process.env.ADMIN_USERNAME || 'Kaivalya').toLowerCase());
     if (reservedUsernames.includes(username.trim().toLowerCase())) {
       return res.status(400).json({ error: 'Username is already taken or reserved' });
     }
@@ -71,7 +71,7 @@ router.post('/login', authRateLimiter, async (req, res) => {
     // Enforce platform maintenance mode (admins and moderators retain access)
     const maintenance = await store.getPlatformSetting('maintenanceMode', { enabled: false, message: '' });
     if (maintenance?.enabled) {
-      const isAdminOrMod = Boolean(user.isAdmin || user.role === 'admin' || user.role === 'moderator');
+      const isAdminOrMod = store.accountRole(user) !== 'user';
       if (!isAdminOrMod) {
         return res.status(503).json({
           error: maintenance.message || 'NexChat is currently undergoing maintenance. Please check back shortly.',

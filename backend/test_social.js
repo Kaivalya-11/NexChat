@@ -156,7 +156,31 @@ async function run() {
   assert.equal((await hub(c)).shared.length, 0);
   await put(b, 'block/' + a, { block: false });
   assert.equal((await dm(a, b)).id, channelId);
-  console.log('Social integration checks passed');
+  const friendRow = async (viewer, peer) => (await api(viewer, 'friends')).find(row => row.id === peer);
+  const setPeer = updates => store.UserModel.updateOne({_id:c}, {$set:updates});
+  assert.equal((await friendRow(b,c)).canChat,true);
+  assert.ok((await dm(b,c)).id);
+  for (const state of [{isSuspended:true},{isDeactivated:true}]) {
+    await setPeer(state);
+    const row = await friendRow(b,c);
+    assert.equal(row.canChat,false);
+    assert.ok(!('blocked' in row) && !('isAdmin' in row) && !('isSuspended' in row));
+    await dm(b,c,403);
+    await setPeer({isSuspended:false,isDeactivated:false,role:'user',isAdmin:false});
+  }
+  await setPeer({role:'admin',isAdmin:true});
+  assert.equal((await friendRow(b,c)).canChat,true);
+  const regular = await api(c,'auth/me');
+  assert.equal(regular.role,'user');
+  assert.equal(regular.isAdmin,false);
+  await api(c,'channels/'+channelId,null,403);
+  const chat = await dm(b,c);
+  assert.equal((await dm(c,b)).id,chat.id);
+  assert.ok((await api(b,'channels?previews=1')).some(row=>row.id===chat.id));
+  assert.ok((await api(b,'auth/users')).some(row=>row.id===c));
+  assert.ok((await hub(b)).people.some(row=>row.id===c));
+  await dm(a,c,403);
+  console.log('Friend availability and social integration checks passed');
 }
 run()
   .catch((e) => {

@@ -288,10 +288,17 @@ async function initDB() {
     }
   }
 
-  // Seed the admin user after DB is connected
-  await seedAdminUser();
+  if (process.env.ENABLE_ADMIN_ACCOUNTS === 'true') await seedAdminUser();
+}
+// Preserve stored roles so the preview can be reversed without migrating users.
+function accountRole(user) {
+  if (user.isAdmin || user.role === 'admin') {
+    return process.env.ENABLE_ADMIN_ACCOUNTS === 'true' ? 'admin' : 'user';
+  }
+  return user.role === 'moderator' ? 'moderator' : 'user';
 }
 const store = {
+  accountRole,
   PRESET_AVATARS,
   initDB,
 
@@ -316,14 +323,7 @@ const store = {
   },
 
   async getAllUsers(requestingUserId) {
-    // Non-admin users should not see the admin account
-    const requestingUser = await UserModel.findById(requestingUserId);
     const filter = { _id: { $ne: requestingUserId } };
-    const isAdminUser = requestingUser && (requestingUser.isAdmin || requestingUser.role === 'admin');
-    if (!isAdminUser) {
-      filter.isAdmin = { $ne: true };
-      filter.role = { $ne: 'admin' };
-    }
     filter._id.$nin = await require('./social').hidden(requestingUserId);
     filter.$or = [{ discoverable: { $ne:false } }, { friends: requestingUserId }];
     const users = await UserModel.find(filter, { password: 0 });
@@ -331,17 +331,11 @@ const store = {
   },
 
   async searchUsers(query, currentUserId) {
-    const requestingUser = await UserModel.findById(currentUserId);
+
     const filter = {
       _id: { $ne: currentUserId },
       username: { $regex: new RegExp(Array.from(String(query).slice(0,60)).map(ch => '.*+?^$()[]{}|\\'.includes(ch) ? '\\' + ch : ch).join(''), 'i') }
     };
-    // Regular users cannot find/DM the admin account
-    const isAdminUser = requestingUser && (requestingUser.isAdmin || requestingUser.role === 'admin');
-    if (!isAdminUser) {
-      filter.isAdmin = { $ne: true };
-      filter.role = { $ne: 'admin' };
-    }
     filter._id.$nin = await require('./social').hidden(currentUserId);
     filter.$or = [{ discoverable: { $ne:false } }, { friends: currentUserId }];
     const users = await UserModel.find(filter, { password: 0 }).limit(20);
@@ -349,10 +343,13 @@ const store = {
   },
 
   async getFriends(userId) {
-    const user = await UserModel.findById(userId).populate('friends', 'username displayName avatar status statusText');
+    const { canContact } = require('./social');
+    const user = await UserModel.findById(userId).select('blocked friends')
+      .populate('friends', 'username displayName avatar status statusText blocked isSuspended isDeactivated');
     if (!user) return [];
     return user.friends.map(f => ({
       id: f._id.toString(),
+      canChat: canContact(user, f, String(userId), String(f._id)),
       username: f.username,
       displayName: f.displayName || f.username,
       avatar: f.avatar,
@@ -451,33 +448,11 @@ const store = {
   },
 
   async getChannelsForUser(userId) {
-    const requestingUser = await UserModel.findById(userId);
     const excluded = await require('./social').hidden(userId);
     const channels = (await ChannelModel.find({ members: userId }).sort({ updatedAt: -1 }))
       .filter(c => c.isGroup || !c.members.some(id=>excluded.includes(String(id))));
 
-    if (requestingUser && (requestingUser.isAdmin || requestingUser.role === 'admin')) {
-      // Admin sees everything
-      return channels.map(formatChannel);
-    }
-
-    // For regular users: find all admin user IDs to filter out admin-exclusive channels
-    const adminUsers = await UserModel.find({ $or: [{ isAdmin: true }, { role: 'admin' }] }, { _id: 1 });
-    const adminIds = adminUsers.map(a => a._id.toString());
-
-    // Exclude channels where ALL other members are admins (i.e. admin-only chats)
-    const filtered = channels.filter(ch => {
-      const otherMembers = ch.members
-        .map(m => m.toString())
-        .filter(m => m !== userId.toString());
-      // If every other member is an admin, this is an admin-only channel — hide it
-      if (otherMembers.length > 0 && otherMembers.every(m => adminIds.includes(m))) {
-        return false;
-      }
-      return true;
-    });
-
-    return filtered.map(formatChannel);
+    return channels.map(formatChannel);
   },
 
   async getChannelByName(name) {
@@ -926,8 +901,8 @@ const store = {
 
 function formatUser(doc) {
   const obj = doc.toObject ? doc.toObject() : doc;
-  const role = obj.role || (obj.isAdmin ? 'admin' : 'user');
-  const isAdmin = Boolean(obj.role === 'admin' || obj.isAdmin);
+  const role = accountRole(obj);
+  const isAdmin = role === 'admin';
   return {
     id: obj._id.toString(),
     username: obj.username,
@@ -957,8 +932,8 @@ function formatUser(doc) {
 
 function formatPublicUser(doc) {
   const obj = doc.toObject ? doc.toObject() : doc;
-  const role = obj.role || (obj.isAdmin ? 'admin' : 'user');
-  const isAdmin = Boolean(obj.role === 'admin' || obj.isAdmin);
+  const role = accountRole(obj);
+  const isAdmin = role === 'admin';
   return {
     id: obj._id.toString(),
     username: obj.username,

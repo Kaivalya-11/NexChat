@@ -55,12 +55,7 @@ async function blocked(a, b) {
     }),
   );
 }
-async function contact(a, b) {
-  if (!valid(b) || String(a) === b) return null;
-  const [me, other] = await Promise.all([
-    User.findById(a).select('friends role isAdmin blocked'),
-    User.findById(b).select('blocked role isAdmin allowFriends allowRequests isSuspended isDeactivated'),
-  ]);
+function canContact(me, other, a, b) {
   if (
     !me ||
     !other ||
@@ -69,8 +64,16 @@ async function contact(a, b) {
     ids(me.blocked).includes(b) ||
     ids(other.blocked).includes(String(a))
   )
-    return null;
-  if ((other.isAdmin || other.role === 'admin') && !(me.isAdmin || me.role === 'admin')) return null;
+    return false;
+  return true;
+}
+async function contact(a, b) {
+  if (!valid(b) || String(a) === b) return null;
+  const [me, other] = await Promise.all([
+    User.findById(a).select('friends blocked'),
+    User.findById(b).select('blocked allowFriends allowRequests isSuspended isDeactivated'),
+  ]);
+  if (!canContact(me, other, a, b)) return null;
   return { friend: ids(me.friends).includes(b), other };
 }
 async function direct(a, b) {
@@ -110,6 +113,7 @@ module.exports = {
   pairFilter,
   hidden,
   blocked,
+  canContact,
   contact,
   direct,
   canInvite,

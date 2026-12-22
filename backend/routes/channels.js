@@ -90,8 +90,8 @@ router.get('/:id', authMiddleware, async (req, res) => {
         avatar: m.avatar,
         status: m.status || 'offline',
         statusText: m.statusText || '',
-        role: m.role || (m.isAdmin ? 'admin' : 'user'),
-        isAdmin: Boolean(m.isAdmin || m.role === 'admin')
+        role: store.accountRole(m),
+        isAdmin: store.accountRole(m) === 'admin'
       })),
       admins: channel.admins.map(a => (a._id || a).toString()),
       owner: channel.owner ? (channel.owner._id || channel.owner).toString() : null,

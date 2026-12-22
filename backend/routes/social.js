@@ -51,10 +51,6 @@ router.get('/', async (req, res) => {
   const query = clean(req.query.q).replace(/^@/, '');
   const exact = decode(query);
   const filter = { _id: { $nin: [a, ...omit] }, isSuspended: { $ne: true }, isDeactivated: { $ne: true } };
-  if (!me.isAdmin && me.role !== 'admin') {
-    filter.isAdmin = { $ne: true };
-    filter.role = { $ne: 'admin' };
-  }
   if (exact) filter._id.$eq = exact;
   else {
     filter.$or = [{ discoverable: { $ne: false } }, { _id: { $in: friends } }];

@@ -106,7 +106,7 @@ async function startServer() {
   expressApp.use('/api/social', require('./routes/social'));
   expressApp.use('/api/friends', friendsRoutes);
   expressApp.use('/api/reports', reportsRoutes);
-  expressApp.use('/api/admin', adminRoutes);
+  if (process.env.ENABLE_ADMIN_ACCOUNTS === 'true') expressApp.use('/api/admin', adminRoutes);
 
   expressApp.use('/uploads', express.static('./public/uploads'));
 

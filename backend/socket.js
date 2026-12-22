@@ -89,7 +89,7 @@ function initSocket(io) {
       try {
         const maintenance = await store.getPlatformSetting('maintenanceMode', { enabled: false, message: '' });
         if (maintenance?.enabled) {
-          const isAdminOrMod = Boolean(user.isAdmin || user.role === 'admin' || user.role === 'moderator');
+          const isAdminOrMod = store.accountRole(user) !== 'user';
           if (!isAdminOrMod) {
             return next(new Error(`Maintenance mode active: ${maintenance.message || 'Please try again later.'}`));
           }

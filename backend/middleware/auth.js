@@ -48,7 +48,7 @@ async function authMiddleware(req, res, next) {
     try {
       const maintenance = await store.getPlatformSetting('maintenanceMode', { enabled: false, message: '' });
       if (maintenance?.enabled) {
-        const isAdminOrMod = Boolean(user.isAdmin || user.role === 'admin' || user.role === 'moderator');
+        const isAdminOrMod = store.accountRole(user) !== 'user';
         if (!isAdminOrMod) {
           return res.status(503).json({ error: `Maintenance mode active: ${maintenance.message || 'Please try again later.'}` });
         }
@@ -62,8 +62,8 @@ async function authMiddleware(req, res, next) {
       _id: userDocId,
       username: user.username,
       email: user.email,
-      role: user.role || (user.isAdmin ? 'admin' : 'user'),
-      isAdmin: Boolean(user.isAdmin || user.role === 'admin'),
+      role: store.accountRole(user),
+      isAdmin: store.accountRole(user) === 'admin',
       avatar: user.avatar
     };
     req.userDoc = user;
@@ -75,8 +75,8 @@ async function authMiddleware(req, res, next) {
 }
 
 function generateToken(user) {
-  const role = user.role || (user.isAdmin ? 'admin' : 'user');
-  const isAdmin = Boolean(role === 'admin' || user.isAdmin);
+  const role = store.accountRole(user);
+  const isAdmin = role === 'admin';
   return jwt.sign(
     {
       id: user.id || user._id,
