@@ -17,6 +17,8 @@ const {
   direct,
   canInvite,
 } = require('../social');
+const discoveryLinks = require('./connections');
+router.use('/connections', discoveryLinks.router);
 router.use(authMiddleware);
 const clean = (s, n = 60) => (typeof s === 'string' ? s.trim().slice(0, n) : '');
 const same = (a, b) => String(a) === String(b);
@@ -49,9 +51,14 @@ router.get('/', async (req, res) => {
   const omit = await hidden(a);
   const friends = ids(me.friends).filter((id) => !omit.includes(id));
   const query = clean(req.query.q).replace(/^@/, '');
+  const discovery = req.query.recommend === 'connections' ? await discoveryLinks.recommendations(me) : null;
   const exact = decode(query);
   const filter = { _id: { $nin: [a, ...omit] }, isSuspended: { $ne: true }, isDeactivated: { $ne: true } };
-  if (exact) filter._id.$eq = exact;
+  if (discovery) {
+    filter._id.$in = discovery.ids;
+    filter.discoverable = { $ne: false };
+    res.set('Cache-Control', 'no-store');
+  } else if (exact) filter._id.$eq = exact;
   else {
     filter.$or = [{ discoverable: { $ne: false } }, { _id: { $in: friends } }];
     if (query) filter.username = { $regex: query.replace(/[.*+?^$()|[\]\\]/g, '\\$&'), $options: 'i' };
@@ -115,6 +122,7 @@ router.get('/', async (req, res) => {
     me: short(me),
     preferences: preferences(me),
     people: cards,
+    ...(discovery && { discovery: { mode: 'connections', available: discovery.available, connected: discovery.connected } }),
     contacts: contacts.map(short),
     blocked: blockedList.map(short),
     circles: me.circles.map((c) => ({
