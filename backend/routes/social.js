@@ -62,13 +62,13 @@ router.get('/', async (req, res) => {
   }
   const [people, contacts, blockedList, inbox, connections, rooms, myRooms, shared, dms] = await Promise.all([
     User.find(filter)
-      .select('username avatar friends showMutual allowRequests allowFriends interests city nearbyUntil')
+      .select('username displayName avatar friends showMutual allowRequests allowFriends interests city nearbyUntil')
       .limit(200),
     User.find({ _id: { $in: friends } }).select('username avatar showMutual'),
     User.find({ _id: { $in: me.blocked } }).select('username avatar'),
     Request.find({ $or: [{ from: a }, { to: a }] })
       .sort({ createdAt: -1 })
-      .populate('from to', 'username avatar'),
+      .populate('from to', 'username displayName avatar'),
     Friend.find({ $or: [{ from: a }, { to: a }] }),
     Channel.find({
       community: 'public',

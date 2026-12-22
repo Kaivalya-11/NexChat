@@ -116,6 +116,13 @@ router.put('/profile', authMiddleware, async (req, res) => {
   try {
     const { avatar, statusText, status } = req.body;
     const updates = {};
+    if (req.body.displayName !== undefined) {
+      const name = req.body.displayName;
+      if (typeof name !== 'string' || !name.trim() || name.length > 60) {
+        return res.status(400).json({ error: 'Enter a name of up to 60 characters.' });
+      }
+      updates.displayName = name.trim();
+    }
     if (avatar !== undefined) updates.avatar = avatar;
     if (statusText !== undefined) updates.statusText = statusText;
     if (status !== undefined) updates.status = status;

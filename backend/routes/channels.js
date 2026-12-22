@@ -9,7 +9,7 @@ const { authMiddleware } = require('../middleware/auth');
 router.get('/', authMiddleware, async (req, res) => {
   try {
     const channels = await store.getChannelsForUser(req.user.id);
-    res.json(channels);
+    res.json(req.query.previews === '1' ? await store.withPreviews(channels, String(req.user.id)) : channels);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch channels' });
   }

@@ -3,8 +3,8 @@ const mongoose = require('mongoose');
 const objectId = mongoose.Schema.Types.ObjectId;
 const request = new mongoose.Schema({
   pair: { type: String, unique: true },
-  from: objectId,
-  to: objectId,
+  from: { type: objectId, ref: User.modelName, required: true },
+  to: { type: objectId, ref: User.modelName, required: true },
   intro: { type: String, maxlength: 400 },
   createdAt: { type: Date, default: Date.now },
 });
@@ -15,6 +15,7 @@ const key = (a, b) => [String(a), String(b)].sort().join(':');
 const short = (user) => ({
   id: String(user._id),
   username: user.username,
+  displayName: user.displayName || user.username,
   avatar: user.avatar || '',
   handle: handle(user._id),
 });

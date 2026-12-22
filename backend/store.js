@@ -11,6 +11,7 @@ const UserSchema = new mongoose.Schema({
   city: {type:String,default:''},
   nearbyUntil:Date,
   circles: [{name:String,status:String,expires:Date,members:[{type:mongoose.Schema.Types.ObjectId,ref:'User'}]}],
+  displayName: { type: String, trim: true, maxlength: 60 },
   username: { type: String, required: true, unique: true },
   email: { type: String, required: true },
   password: { type: String, required: true },
@@ -348,11 +349,12 @@ const store = {
   },
 
   async getFriends(userId) {
-    const user = await UserModel.findById(userId).populate('friends', 'username avatar status statusText');
+    const user = await UserModel.findById(userId).populate('friends', 'username displayName avatar status statusText');
     if (!user) return [];
     return user.friends.map(f => ({
       id: f._id.toString(),
       username: f.username,
+      displayName: f.displayName || f.username,
       avatar: f.avatar,
       status: f.status,
       statusText: f.statusText
@@ -416,6 +418,36 @@ const store = {
     await UserModel.findByIdAndUpdate(userId, { $pull: { friends: friendId } });
     await UserModel.findByIdAndUpdate(friendId, { $pull: { friends: userId } });
     return true;
+  },
+
+  async withPreviews(channels, userId) {
+    if (!channels.length) return channels;
+    // Use only the channels already authorized by getChannelsForUser.
+    const ids = channels.map(c => new mongoose.Types.ObjectId(c.id));
+    const peers = channels.filter(c => !c.isGroup).flatMap(c => c.members.filter(id => id !== userId));
+    const [latest, users] = await Promise.all([
+      ChannelModel.aggregate([
+        { $match: { _id: { $in: ids } } },
+        { $lookup: {
+          from: MessageModel.collection.name, localField: '_id', foreignField: 'conversation',
+          pipeline: [
+            { $sort: { createdAt: -1 } }, { $limit: 1 },
+            { $project: { type: 1, createdAt: 1, content: { $cond: [
+              '$isRestricted', '[Message removed by moderator]',
+              { $substrCP: [{ $ifNull: ['$content', ''] }, 0, 160] }
+            ] } } }
+          ], as: 'recent'
+        } },
+        { $project: { last: { $first: '$recent' } } }
+      ]),
+      UserModel.find({ _id: { $in: peers } }).select('displayName username avatar').lean()
+    ]);
+    const previews = new Map(latest.map(row => [String(row._id), row.last]));
+    const profiles = new Map(users.map(u => [String(u._id), { id: String(u._id), username: u.username, displayName: u.displayName, avatar: u.avatar }]));
+    return channels.map(c => ({
+      ...c, lastMessage: previews.get(c.id),
+      peer: c.isGroup ? undefined : profiles.get(c.members.find(id => id !== userId))
+    }));
   },
 
   async getChannelsForUser(userId) {
@@ -899,6 +931,7 @@ function formatUser(doc) {
   return {
     id: obj._id.toString(),
     username: obj.username,
+    displayName: obj.displayName || obj.username,
     email: obj.email,
     password: obj.password,
     avatar: obj.avatar,
