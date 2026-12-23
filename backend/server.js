@@ -105,6 +105,7 @@ async function startServer() {
   expressApp.use('/api/channels', channelsRoutes);
   expressApp.use('/api/messages', messagesRoutes);
   expressApp.use('/api/upload', uploadRoutes);
+  expressApp.use('/api/assistant', require('./routes/assistant'));
   expressApp.use('/api/social', require('./routes/social'));
   expressApp.use('/api/friends', friendsRoutes);
   expressApp.use('/api/reports', reportsRoutes);
