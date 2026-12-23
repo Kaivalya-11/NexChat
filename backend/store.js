@@ -2,6 +2,11 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
 const UserSchema = new mongoose.Schema({
+  sessionVersion: { type: Number, default: 0 },
+  recovery: {
+    type: new mongoose.Schema({ nonce: String, digest: String, attempts: Number, sentAt: Date, expires: Date }, { _id: false }),
+    select: false
+  },
   blocked: [{type:mongoose.Schema.Types.ObjectId,ref:'User'}],
   discoverable: {type:Boolean,default:true},
   allowFriends: {type:Boolean,default:true},
@@ -301,6 +306,27 @@ const store = {
   accountRole,
   PRESET_AVATARS,
   initDB,
+
+  async beginRecovery(username, recovery) {
+    return UserModel.findOneAndUpdate({
+      username, role: 'user', isAdmin: { $ne: true },
+      $or: [{ recovery: { $exists: false } }, { 'recovery.sentAt': { $lt: new Date(Date.now() - 60000) } }]
+    }, { $set: { recovery } }).collation({ locale: 'en', strength: 2 }).select('email');
+  },
+
+  async takeRecoveryAttempt(username) {
+    return UserModel.findOneAndUpdate({
+      username, 'recovery.expires': { $gt: new Date() }, 'recovery.attempts': { $lt: 5 }
+    }, { $inc: { 'recovery.attempts': 1 } }).collation({ locale: 'en', strength: 2 }).select('+recovery');
+  },
+
+  async finishRecovery(user, password) {
+    const result = await UserModel.updateOne({
+      _id: user._id, email: user.email, password: user.password, role: 'user', isAdmin: { $ne: true },
+      'recovery.nonce': user.recovery.nonce, 'recovery.expires': { $gt: new Date() }
+    }, { $set: { password }, $unset: { recovery: 1 }, $inc: { sessionVersion: 1 } });
+    return result.modifiedCount === 1;
+  },
 
   async findUserByUsername(username) {
     const user = await UserModel.findOne({ username: new RegExp(`^${username}$`, 'i') });
@@ -908,6 +934,7 @@ function formatUser(doc) {
     username: obj.username,
     displayName: obj.displayName || obj.username,
     email: obj.email,
+    sessionVersion: obj.sessionVersion || 0,
     password: obj.password,
     avatar: obj.avatar,
     statusText: obj.statusText,

@@ -1,3 +1,4 @@
+const { isEmail, sendWelcomeEmail } = require('../welcomeEmail');
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
@@ -16,6 +17,10 @@ router.post('/register', authRateLimiter, async (req, res) => {
     const { username, email, password, avatar, statusText } = req.body;
     if (!username || !email || !password) {
       return res.status(400).json({ error: 'Username, email and password are required' });
+    }
+
+    if (typeof email !== 'string' || !isEmail(email.trim())) {
+      return res.status(400).json({ error: 'Enter a valid email address' });
     }
 
     // Prevent impersonating the admin account or using reserved system handles
@@ -45,6 +50,7 @@ router.post('/register', authRateLimiter, async (req, res) => {
     const token = generateToken(user);
     const { password: _, ...userWithoutPassword } = user;
     res.status(201).json({ user: userWithoutPassword, token });
+    void sendWelcomeEmail(user).catch(() => console.error('Unexpected welcome email failure'));
   } catch (err) {
     console.error('Register error:', err);
     res.status(500).json({ error: 'Server error registering user' });

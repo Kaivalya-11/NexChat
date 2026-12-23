@@ -1,0 +1,61 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const express = require('express');
+const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+const { MongoMemoryServer } = require('mongodb-memory-server-core');
+const store = require('./store');
+
+test('recover a regular account using one emailed code', async t => {
+  const db = await MongoMemoryServer.create({ binary: { version: '8.2.6' } });
+  t.after(async () => { await mongoose.disconnect(); await db.stop(); });
+  await mongoose.connect(db.getUri());
+  const app = express();
+  app.use(express.json(), require('./routes/passwordReset'), require('./routes/auth'));
+  const server = app.listen(0, '127.0.0.1');
+  await require('events').once(server, 'listening');
+  t.after(() => server.close());
+  const request = global.fetch;
+  const url = 'http://127.0.0.1:' + server.address().port;
+  const post = (path, data) => request(url + path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+  });
+  const mails = [];
+  t.mock.method(global, 'fetch', async (_, options) => {
+    mails.push(JSON.parse(options.body));
+    return { ok: true, json: async () => ({ id: 'reset-test' }) };
+  });
+  const username = 'River';
+  const password = 'new test password';
+  await store.createUser({ username, email: 'river@example.org', password: await bcrypt.hash('original', 4) });
+  const login = value => post('/login', { username, password: value });
+  const old = await (await login('original')).json();
+  assert.ok(old.token);
+  delete process.env.RESEND_API_KEY;
+  const send = name => post('/forgot-password', { username: name });
+  assert.equal((await send(username)).status, 503);
+  process.env.EMAIL_TEST_MODE = 'false';
+  process.env.RESEND_API_KEY = 'mock';
+  process.env.WELCOME_FROM_EMAIL = 'hello@example.org';
+  assert.equal((await send('unknown')).status, 202);
+  assert.equal((await send('river')).status, 202);
+  await send(username);
+  for (let i = 0; !mails.length && i < 50; i++) await new Promise(r => setTimeout(r, 20));
+  assert.equal(mails.length, 1);
+  assert.deepEqual(mails[0].to, ['river@example.org']);
+  const code = mails[0].text.match(/\d{8}/)[0];
+  const reset = value => post('/reset-password', { username, code: value, password });
+  const wrong = code === '00000000' ? '11111111' : '00000000';
+  for (let i = 0; i < 5; i++) assert.equal((await reset(wrong)).status, 400);
+  assert.equal((await reset(code)).status, 400);
+  await store.UserModel.updateOne({ username }, { 'recovery.attempts': 0, 'recovery.expires': new Date(0) });
+  assert.equal((await reset(code)).status, 400);
+  await store.UserModel.updateOne({ username }, { 'recovery.expires': new Date(Date.now() + 60000) });
+  const results = await Promise.all([reset(code), reset(code)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 400]);
+  assert.equal((await login('original')).status, 401);
+  const fresh = await (await login(password)).json();
+  const me = token => request(url + '/me', { headers: { Authorization: 'Bearer ' + token } });
+  assert.equal((await me(old.token)).status, 401);
+  assert.equal((await me(fresh.token)).status, 200);
+});

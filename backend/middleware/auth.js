@@ -19,7 +19,7 @@ async function authMiddleware(req, res, next) {
     }
 
     const user = await store.findUserById(userId);
-    if (!user) {
+    if (!user || (decoded.sessionVersion || 0) !== user.sessionVersion) {
       return res.status(401).json({ error: 'Unauthorized: User does not exist' });
     }
 
@@ -80,6 +80,7 @@ function generateToken(user) {
   return jwt.sign(
     {
       id: user.id || user._id,
+      sessionVersion: user.sessionVersion || 0,
       username: user.username,
       email: user.email,
       role,

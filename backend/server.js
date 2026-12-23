@@ -99,6 +99,8 @@ async function startServer() {
     }
   });
 
+  expressApp.set('io', io);
+  expressApp.use('/api/auth', require('./routes/passwordReset'));
   expressApp.use('/api/auth', authRoutes);
   expressApp.use('/api/channels', channelsRoutes);
   expressApp.use('/api/messages', messagesRoutes);

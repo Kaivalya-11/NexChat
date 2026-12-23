@@ -62,6 +62,7 @@ function initSocket(io) {
       const decoded = jwt.verify(token, JWT_SECRET);
       const userId = decoded.id || decoded._id;
       const user = await store.findUserById(userId);
+      if (user && (decoded.sessionVersion || 0) !== user.sessionVersion) return next(new Error('Session expired'));
       if (!user) {
         return next(new Error('Authentication error: User not found'));
       }
