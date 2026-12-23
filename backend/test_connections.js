@@ -13,6 +13,8 @@ const example=name=>name+'@example.test';
 async function run(){
   Object.assign(process.env,{DISCOVERY_PUBLIC_ORIGIN:'https://api.example.test',
     DISCOVERY_MATCH_KEY:crypto.randomBytes(32).toString('hex'),FACEBOOK_GRAPH_VERSION:'v25.0',
+    X_CLIENT_ID:'fixture',X_CLIENT_SECRET:'fixture',
+    INSTAGRAM_CONFIG_ID:'12345',INSTAGRAM_GRAPH_VERSION:'v25.0',INSTAGRAM_APP_ID:'fixture',INSTAGRAM_APP_SECRET:'fixture',
     GOOGLE_CLIENT_ID:'fixture',GOOGLE_CLIENT_SECRET:'fixture',FACEBOOK_APP_ID:'fixture',FACEBOOK_APP_SECRET:'fixture'});
   mongo=await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
@@ -38,6 +40,14 @@ async function run(){
     const google=url.hostname.endsWith('googleapis.com');
     let result;
     if(opts.method==='POST')result={access_token:name};
+    else if(url.pathname.endsWith('/assigned_instagram_accounts')) {
+      assert.equal(url.hostname,'graph.facebook.com');
+      result={data:name==='Multiple'?[{id:'7'},{id:'8'}]:name==='Empty'?[]:[{id:'7'}]};
+    }
+    else if(url.hostname==='api.x.com') {
+      result=url.pathname.endsWith('/me')?{data:{id:name}}:
+        {meta:{},data:[{id:name==='Alice'?'Cara':'Alice'}]};
+    }
     else if(url.pathname.endsWith('userinfo'))result={sub:name,email:example(name).toUpperCase(),email_verified:name!=='Other'};
     else if(google){
       const entries=name==='Alice'?(url.searchParams.has('pageToken')?['Bob']:['Other']):[];
@@ -52,6 +62,13 @@ async function run(){
   async function link(name,provider,as=name,fail=false){
     const path='/connections/'+provider;
     const {url}=await call(name,path+'/start','POST');
+    if(provider==='instagram'){
+      const auth=new URL(url);
+      assert.equal(auth.origin,'https://www.facebook.com');
+      assert.equal(auth.searchParams.get('config_id'),'12345');
+      assert.equal(auth.searchParams.has('scope'),false);
+      assert.equal(auth.searchParams.get('redirect_uri'),'https://api.example.test/api/social/connections/instagram/callback');
+    }
     const state=new URL(url).searchParams.get('state');
     const cb=base+path+'/callback?code='+as+'&state='+state;
     const first=await realFetch(cb);
@@ -63,6 +80,17 @@ async function run(){
     await call(name,path+'/confirm','POST',{code},400);
   }
   assert.deepEqual(await cards(),[]);
+  await link('Alice','instagram','Multiple',true);
+  await link('Alice','instagram','Empty',true);
+  await link('Alice','instagram');
+  const ig=await mongoose.model('DiscoveryLink').findOne({provider:'instagram'});
+  assert.equal(ig.identity,require('./discoveryProviders').fingerprint('instagram','7'));
+  await link('Alice','x');
+  await link('Bob','x');
+  assert.deepEqual(await cards(),[]);
+  await link('Cara','x');
+  assert.deepEqual(await cards(),['Cara']);
+  await call('Alice','/connections/x','DELETE');
   await link('Alice','google','Bob',true);
   await link('Other','google','Other',true);
   await link('Alice','google');
@@ -85,7 +113,7 @@ async function run(){
   await mongoose.model('DiscoveryLink').updateMany({provider:'google'},{$set:{expires:new Date(0)}});
   assert.deepEqual(await cards(),[]);
   assert.ok((await call('Alice','?q=Bob')).people.some(p=>p.username==='Bob'));
-  console.log('Connections integration passed: Google pagination, email checks, Facebook friends, privacy, unlink, expiry, replay and direct search.');
+  console.log('Connections integration passed: Unified Login, X, Google pagination, email checks, Facebook friends, privacy, unlink, expiry, replay and direct search.');
 }
 run().catch(e=>{console.error(e.message);process.exitCode=1}).finally(async()=>{
   global.fetch=realFetch;

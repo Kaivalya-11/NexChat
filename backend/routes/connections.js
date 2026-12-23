@@ -39,7 +39,7 @@ router.get('/:provider/callback',async(req,res)=>{
     if (typeof req.query.code!=='string' || !req.query.code) throw Error('Cancelled');
     const account=await mongoose.model('User').findById(pending.user).select('email').lean();
     if (!account || emailKey(account.email)!==pending.emailKey) throw Error('Changed account');
-    const result=await sync(provider,req.query.code,account.email,cfg);
+    const result=await sync(provider,req.query.code,account.email,{...cfg,state:pending.state});
     const proof=String(crypto.randomInt(10000000,100000000));
     const saved=await Flow.updateOne({_id:pending._id,stage:'syncing',expires:fresh()},
       {$set:{...result,stage:'ready',proof:fingerprint(pending.state,proof)}});
@@ -47,7 +47,7 @@ router.get('/:provider/callback',async(req,res)=>{
     res.send('NexChat connection code: '+proof+'\n\nReturn to Discover and enter this code to finish. Do not share it.');
   } catch {
     await Flow.deleteOne({_id:pending._id});
-    res.status(400).send('Connection not completed. Use the same email as your NexChat registration, allow access and try again in Discover.');
+    res.status(400).send('Connection not completed. Check your account and permissions and try again in Discover.');
   }
 });
 
@@ -100,7 +100,7 @@ async function recommendations(user) {
   for (const link of links) {
     if (!link.matches.length) continue;
     const filter={provider:link.provider,identity:{$in:link.matches},expires:fresh(),user:{$ne:user._id}};
-    if (link.provider==='facebook') filter.matches=link.identity;
+    if (link.provider==='facebook' || link.provider==='x') filter.matches=link.identity;
     const rows=await Link.find(filter).select('user').lean();
     for (const row of rows) ids.add(String(row.user));
   }

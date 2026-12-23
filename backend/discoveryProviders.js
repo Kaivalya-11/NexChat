@@ -1,6 +1,6 @@
 const crypto = require('node:crypto');
 
-const providers = ['google', 'facebook'];
+const providers = ['google', 'facebook', 'instagram', 'x'];
 const contactsScope = 'https://www.googleapis.com/auth/contacts.readonly';
 const normalize = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
 function fingerprint(kind, value) {
@@ -12,15 +12,30 @@ function config(provider) {
   if (!providers.includes(provider)) return null;
   const base = process.env.DISCOVERY_PUBLIC_ORIGIN || '';
   if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(base) || (process.env.DISCOVERY_MATCH_KEY || '').length < 32) return null;
-  const google = provider === 'google';
-  const client = google ? process.env.GOOGLE_CLIENT_ID : process.env.FACEBOOK_APP_ID;
-  const secret = google ? process.env.GOOGLE_CLIENT_SECRET : process.env.FACEBOOK_APP_SECRET;
-  const version = process.env.FACEBOOK_GRAPH_VERSION;
-  if (!client || !secret || (!google && !/^v\d+\.\d+$/.test(version))) return null;
-  return {client, secret, version, redirect: base + '/api/social/connections/' + provider + '/callback'};
+  const prefix = provider.toUpperCase() + (['google','x'].includes(provider) ? '_CLIENT_' : '_APP_');
+  const client = process.env[prefix+'ID'];
+  const secret = process.env[prefix+'SECRET'];
+  const version = process.env[provider.toUpperCase()+'_GRAPH_VERSION'];
+  if (!client || !secret || (['facebook','instagram'].includes(provider) && !/^v[0-9]+[.][0-9]+$/.test(version))) return null;
+  const configId = provider==='instagram' ? process.env.INSTAGRAM_CONFIG_ID : undefined;
+  if (provider==='instagram' && !/^[0-9]+$/.test(configId)) return null;
+  return {client, secret, version, configId, redirect: base + '/api/social/connections/' + provider + '/callback'};
 }
 
 function authorize(provider, state, cfg) {
+  if (provider==='instagram') {
+    const url = new URL('https://www.facebook.com/'+cfg.version+'/dialog/oauth');
+    url.search = new URLSearchParams({client_id:cfg.client,config_id:cfg.configId,
+      redirect_uri:cfg.redirect,response_type:'code',state});
+    return url.href;
+  }
+  if (provider==='x') {
+    const url = new URL('https://x.com/i/oauth2/authorize');
+    url.search = new URLSearchParams({client_id:cfg.client,redirect_uri:cfg.redirect,response_type:'code',state,
+      scope:'tweet.read users.read follows.read',code_challenge_method:'S256',
+      code_challenge:crypto.createHash('sha256').update(fingerprint('x-pkce',state)).digest('base64url')});
+    return url.href;
+  }
   const google = provider === 'google';
   const url = new URL(google ? 'https://accounts.google.com/o/oauth2/v2/auth' :
     'https://www.facebook.com/' + cfg.version + '/dialog/oauth');
@@ -38,6 +53,26 @@ async function request(url, options) {
 
 // Only opaque, provider-specific matching values leave this module. Never store OAuth tokens.
 async function sync(provider, code, expectedEmail, cfg, http=request) {
+  if (provider==='x') {
+    const auth = Buffer.from(cfg.client+':'+cfg.secret).toString('base64');
+    const token = await http('https://api.x.com/2/oauth2/token',{method:'POST',
+      headers:{Authorization:'Basic '+auth},body:new URLSearchParams({code,redirect_uri:cfg.redirect,
+        grant_type:'authorization_code',code_verifier:fingerprint('x-pkce',cfg.state)})});
+    if (!token.access_token) throw Error('No access');
+    const read = path => http('https://api.x.com/2/users/'+path,{headers:{Authorization:'Bearer '+token.access_token}});
+    const {data:me} = await read('me');
+    if (!me?.id) throw Error('Missing X identity');
+    const matches = new Set();
+    const params = new URLSearchParams({max_results:'1000'});
+    for (let page=0;page<20;page++) {
+      const result = await read(encodeURIComponent(me.id)+'/following?'+params);
+      if (result.errors?.length || !result.meta) throw Error('Incomplete following list');
+      for (const person of result.data || []) if (person.id) matches.add(fingerprint(provider,person.id));
+      if (!result.meta.next_token) return {identity:fingerprint(provider,me.id),matches:[...matches]};
+      params.set('pagination_token',result.meta.next_token);
+    }
+    throw Error('Sync incomplete');
+  }
   const google = provider === 'google';
   const graph = 'https://graph.facebook.com/' + cfg.version;
   const token = await http(google ? 'https://oauth2.googleapis.com/token' : graph + '/oauth/access_token',
@@ -45,6 +80,13 @@ async function sync(provider, code, expectedEmail, cfg, http=request) {
       redirect_uri:cfg.redirect,grant_type:'authorization_code',code})});
   if (!token.access_token) throw Error('No access');
   const get = url => http(url,{headers:{Authorization:'Bearer ' + token.access_token}});
+  if (provider==='instagram') {
+    // /me is the system user. Link only the Instagram asset selected by the user.
+    const accounts = await get(graph+'/me/assigned_instagram_accounts?fields=id&limit=2');
+    if (!Array.isArray(accounts.data) || accounts.data.length!==1 || accounts.paging?.next ||
+        !/^[0-9]+$/.test(accounts.data[0]?.id)) throw Error('Select one Instagram account');
+    return {identity:fingerprint(provider,accounts.data[0].id),matches:[]};
+  }
   const me = await get(google ? 'https://openidconnect.googleapis.com/v1/userinfo' : graph + '/me?fields=id,email');
   const email = normalize(me.email);
   if (!email || !email.includes('@') || email !== normalize(expectedEmail) ||
