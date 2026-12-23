@@ -1,0 +1,999 @@
+{
+ "timestamp": "2026-12-23T00:42:04+05:30",
+ "package": "com.nativechat.app",
+ "action": "Notifications & Sound tap 540,1659",
+ "nodes": [
+  {
+   "label": "[omitted]",
+   "role": "FrameLayout",
+   "bounds": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "LinearLayout",
+   "bounds": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "FrameLayout",
+   "bounds": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "LinearLayout",
+   "bounds": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "FrameLayout",
+   "bounds": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "FrameLayout",
+   "bounds": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "LinearLayout",
+   "bounds": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "ComposeView",
+   "bounds": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "FrameLayout",
+   "bounds": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "ViewGroup",
+   "bounds": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "ViewGroup",
+   "bounds": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "ViewGroup",
+   "bounds": [
+    0,
+    0,
+    1080,
+    2392
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "ViewGroup",
+   "bounds": [
+    0,
+    120,
+    1080,
+    2344
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "FrameLayout",
+   "bounds": [
+    0,
+    120,
+    1080,
+    2344
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "WebView",
+   "bounds": [
+    0,
+    120,
+    1080,
+    2344
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "WebView",
+   "bounds": [
+    0,
+    120,
+    1080,
+    2344
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": true,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    0,
+    120,
+    1080,
+    2344
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    0,
+    120,
+    1080,
+    2344
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    0,
+    120,
+    1080,
+    2344
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    0,
+    120,
+    1080,
+    300
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "Back to settings",
+   "role": "Button",
+   "bounds": [
+    42,
+    144,
+    174,
+    276
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": true,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "Notifications & Sound",
+   "role": "TextView",
+   "bounds": [
+    246,
+    174,
+    834,
+    246
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "Back from settings",
+   "role": "Button",
+   "bounds": [
+    906,
+    144,
+    1038,
+    276
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": true,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    0,
+    300,
+    1080,
+    2344
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": true
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    48,
+    348,
+    1014,
+    594
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "Message Alert Chimes",
+   "role": "TextView",
+   "bounds": [
+    99,
+    390,
+    801,
+    444
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    99,
+    450,
+    801,
+    552
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    843,
+    435,
+    963,
+    504
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    906,
+    444,
+    954,
+    495
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "Test Notification Chime",
+   "role": "TextView",
+   "bounds": [
+    99,
+    672,
+    690,
+    729
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    99,
+    732,
+    690,
+    834
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "Button",
+   "bounds": [
+    687,
+    678,
+    963,
+    828
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": true,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    48,
+    912,
+    1014,
+    1161
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    99,
+    954,
+    801,
+    1011
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    99,
+    1014,
+    801,
+    1119
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    843,
+    1002,
+    963,
+    1071
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    906,
+    1011,
+    954,
+    1062
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    48,
+    1200,
+    1014,
+    1500
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    99,
+    1242,
+    801,
+    1353
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    99,
+    1356,
+    801,
+    1458
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    843,
+    1314,
+    963,
+    1383
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    906,
+    1323,
+    954,
+    1374
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    99,
+    1578,
+    717,
+    1635
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    99,
+    1638,
+    717,
+    1692
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "Button",
+   "bounds": [
+    744,
+    1584,
+    963,
+    1686
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": true,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    48,
+    1776,
+    1014,
+    2022
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    99,
+    1818,
+    801,
+    1875
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    99,
+    1878,
+    801,
+    1980
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    843,
+    1863,
+    963,
+    1932
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    906,
+    1872,
+    954,
+    1923
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    48,
+    2061,
+    1014,
+    2310
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    99,
+    2103,
+    801,
+    2160
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    99,
+    2163,
+    801,
+    2268
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    843,
+    2151,
+    963,
+    2220
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    852,
+    2160,
+    900,
+    2211
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    48,
+    2344,
+    1014,
+    2344
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    99,
+    2344,
+    801,
+    2344
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    99,
+    2344,
+    801,
+    2344
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "View",
+   "bounds": [
+    843,
+    2344,
+    963,
+    2344
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  },
+  {
+   "label": "[omitted]",
+   "role": "TextView",
+   "bounds": [
+    852,
+    2344,
+    900,
+    2344
+   ],
+   "enabled": true,
+   "selected": false,
+   "checked": false,
+   "clickable": false,
+   "focused": false,
+   "scrollable": false
+  }
+ ]
+}

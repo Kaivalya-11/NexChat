@@ -1,0 +1,1 @@
+{"action": "adb shell input keyevent 4", "time": "2026-12-23T00:46:18+05:30", "after_1s": "launcher", "return": ["Status: ok", "LaunchState: WARM", "TotalTime: 116", "WaitTime: 121"]}

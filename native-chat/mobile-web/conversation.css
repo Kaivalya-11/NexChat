@@ -1,0 +1,198 @@
+.app-container:has(> .nc-thread) {
+  height:var(--chat-viewport-height,100dvh);
+  top:var(--chat-viewport-top,0px);
+}
+.app-container > .nc-thread { height:100% !important; min-height:0; }
+.nc-thread {
+  --thread-panel:#10171b;
+  --thread-button:#172126;
+  --thread-border:#1e2c32;
+  --thread-text:#edf3f6;
+  --thread-copy:#d2dee6;
+  --thread-muted:#94a9bd;
+  --thread-accent:var(--brand-kiwwii);
+  --accent-primary:var(--thread-accent);
+  background:var(--bg-darkest);
+  font-family:system-ui,sans-serif;
+}
+[data-theme="light"] .nc-thread {
+  --thread-panel:#fff;
+  --thread-button:#EEF2FF;
+  --thread-border:#DBDFF3;
+  --thread-text:#111b21;
+  --thread-copy:#23333e;
+  --thread-muted:#536779;
+}
+.nc-conversation-frame {
+  position:relative; flex:1; min-height:0; display:flex; flex-direction:column;
+  --chat-top:76px; --chat-bottom:74px;
+  --bar-shadow:0 6px 20px #0004, inset 0 1px #ffffff08;
+}
+[data-theme="light"] .nc-conversation-frame { --bar-shadow:0 5px 18px #10202914; }
+.nc-thread-top {
+  position:absolute; inset:0 0 auto; z-index:10; padding:16px 14px 6px; pointer-events:none;
+}
+.nc-thread-top>* { pointer-events:auto; }
+.nc-thread .nc-conversation {
+  padding:6px; min-height:54px; display:flex; align-items:center; gap:9px;
+  border-radius:999px; background:var(--bg-darkest); border:1px solid var(--border-highlight);
+  color:var(--thread-text); box-shadow:var(--bar-shadow);
+}
+.nc-conversation>button,.nc-thread form.message-input-container button:is([aria-label="Attach file"],[type=submit]) {
+  display:grid; place-items:center; flex:none; width:40px; height:40px; min-width:40px; min-height:40px;
+  border-radius:50%; border:1px solid var(--thread-border); background:var(--thread-button) !important;
+  color:var(--thread-text) !important; padding:0 !important; cursor:pointer;
+}
+.nc-contact { flex:1; min-width:0; }
+.nc-contact h2 { font:600 15px/20px system-ui; margin:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.nc-contact small { font:500 12px/16px system-ui; color:var(--thread-muted); }
+.nc-contact [data-presence=online] { color:var(--thread-accent); }
+.nc-contact [data-presence=away] { color:var(--status-away); }
+.nc-contact [data-presence=dnd] { color:var(--status-dnd); }
+.nc-conversation .nc-avatar i { width:10px; height:10px; border-color:var(--bg-darkest); right:0; bottom:0; }
+.nc-options-shade { position:fixed; inset:0; z-index:1; }
+.nc-conversation .nx-actions.nc-conversation-actions {
+  position:absolute; z-index:2; right:16px; top:100%; margin:0;
+  display:flex; flex-flow:column nowrap; gap:2px;
+  background:var(--thread-panel); border:1px solid var(--thread-border); box-shadow:0 10px 36px #0003;
+  border-radius:20px; padding:6px; max-height:65dvh; overflow:auto;
+}
+.nc-conversation-actions button { display:flex; gap:12px; justify-content:flex-start; padding:0 14px !important; }
+.nc-conversation-actions button::after { content:attr(aria-label); font:500 14px system-ui; }
+.nc-thread .nx-message-surface { background:transparent !important; }
+.nc-thread .nc-messages {
+  padding:calc(var(--chat-top) + 6px) 16px var(--chat-bottom) !important;
+  scroll-padding-block:var(--chat-top) var(--chat-bottom);
+  gap:12px !important; min-height:0 !important;
+}
+/* Selection and pinned-message controls sit below the floating header. */
+.nc-thread .nx-message-surface:has(> .nc-messages:not(:first-child)) {
+  margin-top:var(--chat-top);
+}
+.nc-thread .nc-messages:not(:first-child) { padding-top:12px !important; scroll-padding-top:12px; }
+.nc-messages>div { flex-shrink:0; }
+.nc-messages>.nc-day:first-child { margin-top:auto; }
+.nc-messages>.nc-scroll-end { height:1px; margin-top:-8px; }
+.nc-messages>[id^="message-"] { margin-bottom:0 !important; }
+.nc-day {
+  align-self:center; margin:0 0 5px; padding:5px 14px;
+  font:500 11px/14px ui-monospace,monospace; letter-spacing:.04em; color:var(--thread-muted);
+  background:var(--thread-panel); border:1px solid var(--thread-border); border-radius:999px;
+}
+.nc-messages .message-item-container { max-width:82% !important; min-width:0; }
+.nc-messages .message-bubble {
+  --text-secondary:var(--thread-copy);
+  --msg-peer-bg:var(--thread-panel); --msg-own-bg:var(--thread-button);
+  --msg-peer-border:var(--thread-border); --msg-own-border:var(--thread-border);
+  --msg-bubble-padding:10px 14px 7px;
+  border-radius:4px 16px 16px 16px !important; box-shadow:none !important;
+}
+.nc-messages .message-bubble[data-own=true] {
+  --text-secondary:var(--thread-text);
+  border-radius:16px 4px 16px 16px !important;
+}
+.nc-messages .message-bubble { border:1px solid var(--thread-border) !important; }
+.nc-messages .message-bubble[data-media=true] { background:var(--msg-peer-bg) !important; }
+.nc-messages .message-bubble[data-media=true][data-own=true] { background:var(--msg-own-bg) !important; }
+[data-media=true]>.nc-receipt { padding:0 7px 3px; }
+.nc-sender { display:block; color:var(--thread-accent); font-size:12px; margin-bottom:4px; }
+.nc-receipt {
+  display:flex; align-items:center; justify-content:flex-end; gap:4px; margin-top:4px;
+  color:var(--thread-muted,var(--text-muted)); font:400 11px/14px system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.nc-receipt svg { display:block; width:14px; height:14px; }
+.nc-thread div.message-input-container {
+  position:absolute !important; inset:auto 0 0; z-index:3;
+  padding:6px 14px 14px !important; pointer-events:none;
+}
+.nc-thread div.message-input-container>* { pointer-events:auto; }
+.nc-thread form.message-input-container {
+  background:var(--bg-darkest) !important; border:1px solid var(--border-highlight) !important;
+  border-radius:27px; padding:6px !important; box-shadow:var(--bar-shadow) !important;
+}
+.nc-thread form.message-input-container:focus-within { border-color:var(--thread-accent) !important; }
+.nc-thread form.message-input-container>div:last-child { padding:0 !important; flex:none; }
+.nc-thread form.message-input-container button[type=submit] {
+  background:var(--thread-accent) !important; color:var(--btn-primary-text) !important;
+  border-radius:50% !important; box-shadow:none !important; margin:0 !important;
+  touch-action:manipulation;
+  transition:opacity .15s ease,transform .15s ease !important;
+}
+.nc-thread form.message-input-container button[type=submit]:enabled:active { transform:scale(.93); }
+.nc-thread form.message-input-container button[type=submit] svg { display:block; pointer-events:none; }
+.nc-thread form.message-input-container button[aria-label="Attach file"] { color:var(--thread-muted) !important; }
+.nc-thread form.message-input-container textarea {
+  padding:8px 12px !important;
+  caret-color:var(--thread-accent);
+}
+/* The rounded form owns the focus indicator, including keyboard focus. */
+.nc-thread form.message-input-container textarea:focus {
+  outline:none !important;
+  box-shadow:none !important;
+}
+.nc-thread form.message-input-container textarea::placeholder { color:var(--thread-muted); }
+.nc-thread form.message-input-container :is([aria-label="Add emoji"],[aria-label="Record voice message"]) { display:none; }
+.nc-thread .emoji-picker-wrapper { position:fixed !important; inset:auto 12px 78px !important; }
+.nc-thread .emoji-picker-wrapper aside { width:100% !important; max-height:52dvh; }
+.nc-thread .message-input-container div[style*="slideUpFade"] { max-height:50dvh; overflow:auto; }
+.nc-thread button:focus-visible { outline:2px solid var(--thread-accent); outline-offset:2px; }
+
+/* Keep the modal outside the message scroller, including on very short screens. */
+.nc-action-dialog {
+  position:fixed; inset:0; margin:0; padding:12px;
+  width:100%; height:100dvh; max-width:none; max-height:none;
+  border:0; background:transparent; color:var(--text-main);
+  font:500 14px/1.35 system-ui,sans-serif;
+  --action-accent:#6366F1; --action-danger:#ff8193;
+}
+[data-theme=light] .nc-action-dialog { --action-accent:#6366F1; --action-danger:#be123c; }
+.nc-action-dialog[open] { display:flex; align-items:flex-end; justify-content:center; }
+.nc-action-dialog::backdrop { background:rgba(3,9,12,.57); backdrop-filter:blur(3px); }
+.nc-action-sheet {
+  width:min(100%,410px); max-height:100%; overflow:auto; overscroll-behavior:contain;
+  padding:14px; background:var(--bg-card); border:1px solid var(--border-highlight);
+  border-radius:28px; box-shadow:0 16px 48px #0004;
+}
+.nc-action-sheet header { display:flex; gap:10px; align-items:center; padding:2px 2px 14px 6px; }
+.nc-action-sheet header div { min-width:0; flex:1; padding-left:11px; border-left:3px solid var(--action-accent); }
+.nc-action-sheet :is(p,strong) { display:block; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nc-action-sheet strong { color:var(--action-accent); font-size:13px; }
+.nc-action-sheet p { margin-top:2px; color:var(--text-secondary); }
+.nc-action-sheet > :where(header,.nc-quick,.nc-action-grid) button {
+  display:flex; align-items:center; justify-content:center; min-width:0; padding:0;
+  background:none; color:inherit; border:0; border-radius:50%;
+  cursor:pointer; touch-action:manipulation; font:inherit;
+}
+.nc-action-sheet button:focus-visible { outline:2px solid var(--action-accent); outline-offset:1px; }
+.nc-action-sheet header button,.nc-quick button:last-child {
+  background:var(--bg-hover); width:40px; height:40px; font-size:21px;
+}
+.nc-quick {
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); justify-items:center;
+  align-items:center; padding:6px; border-radius:999px; margin-bottom:12px;
+  background:var(--bg-darkest); border:1px solid var(--border-color);
+}
+.nc-quick button { width:min(100%,48px); height:46px; font-size:clamp(21px,6vw,26px); }
+.nc-quick button[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--action-accent); background:#6366F126; }
+.nc-quick button:active { transform:scale(.88); }
+.nc-action-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.nc-action-grid button {
+  gap:9px; min-height:48px; border-radius:15px; background:var(--bg-darkest);
+  padding:8px 11px !important; justify-content:flex-start; text-align:left; color:var(--text-main);
+}
+.nc-action-grid button::after { content:attr(aria-label); font:500 13px/17px system-ui; }
+.nc-action-grid svg { flex:none; color:var(--action-accent); }
+.nc-action-grid button[aria-label="Reply to message"] { background:#6366F11c; }
+.nc-action-grid button:where([aria-label="Delete message"],[aria-label="Block sender"],[aria-label="Report message"]),
+.nc-action-grid button:where([aria-label="Delete message"],[aria-label="Block sender"],[aria-label="Report message"]) svg {
+  color:var(--action-danger) !important;
+}
+.nc-action-grid button:last-child:nth-child(odd) { grid-column:1/-1; }
+.nc-action-grid button:active { background:var(--bg-active); }
+.nc-action-sheet .EmojiPickerReact { border-radius:18px; --epr-highlight-color:var(--action-accent); }
+.nc-messages .message-reactions-container button { min-height:32px; }
+@media(prefers-reduced-motion:no-preference){
+  .nc-action-sheet { animation:nc-sheet-up .2s cubic-bezier(.22,1,.36,1); }
+  @keyframes nc-sheet-up { from { transform:translateY(26px); opacity:0; } }
+}

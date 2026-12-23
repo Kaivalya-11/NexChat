@@ -1,0 +1,20 @@
+{
+  "counts": {
+    "PASS": 48,
+    "FAIL": 1,
+    "BLOCKED": 105,
+    "NOT RUN": 4,
+    "NOT APPLICABLE": 10,
+    "REQUIREMENT CLARIFICATION": 2
+  },
+  "total": 170,
+  "applicable": 160,
+  "executed": 49,
+  "coverage": 30.6,
+  "pass_rate": 98.0,
+  "screens": 29,
+  "components": 14,
+  "flows": 39,
+  "inputs": 15,
+  "elements": 57
+}

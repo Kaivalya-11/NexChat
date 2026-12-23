@@ -1,0 +1,77 @@
+/* Individual scale and translate leave gesture and Framer transforms intact. */
+@media (prefers-reduced-motion:no-preference) {
+  :root { --nc-ease:cubic-bezier(.2,.8,.2,1); --nc-settle:cubic-bezier(.18,1,.32,1); }
+  @keyframes nc-reveal { from { opacity:0; translate:0 8px; } }
+  @keyframes nc-forward { from { opacity:.4; translate:14px 0; } }
+  @keyframes nc-pop { from { opacity:0; scale:.95; } }
+  @keyframes nc-fade { from { opacity:0; } }
+  @keyframes nc-badge {
+    0% { opacity:0; scale:.75; }
+    65% { scale:1.06; }
+  }
+  @keyframes nc-dock-up { from { opacity:0; translate:0 14px; } }
+
+  button,[role=button],.nc-photo,.hover-item,.sidebar-item,.btn,.btn-icon,
+  .nx-launch,.nx-panel button,.nx-panel .nx-file {
+    transition:scale 170ms var(--nc-settle),background-color 160ms ease,
+      color 160ms ease,border-color 160ms ease,opacity 140ms ease,box-shadow 160ms ease;
+  }
+  :is(button,[role=button],.nc-photo,.nx-file,.hover-item):not(:disabled):active {
+    scale:.97;
+    transition-duration:65ms;
+  }
+  .sidebar-item:active,.nc-stories button:active,.nc-quick button:active,
+  .nc-chat-title button:active,.nx-settings header button:active { scale:.92; }
+  .nc-shell button.nc-row:active,.nc-settings-list button:active { scale:.985; }
+  :is(input,textarea,select,.nx-search,.message-input-container) {
+    transition:border-color 150ms ease,box-shadow 150ms ease,background-color 180ms ease;
+  }
+  .app-container,.nc-shell,.nx-settings,.nc-settings-home,.nc-settings-list,
+  .nc-brand-bar,.nc-glass,.nc-thread,.nx-panel,.modal-content {
+    transition:background-color 200ms ease,color 160ms ease,border-color 180ms ease;
+  }
+  .sidebar-pill.nc-bottom:not([hidden]) { animation:nc-dock-up 230ms var(--nc-settle); }
+  .sidebar-pill.nc-left[data-edge=right]:not([hidden]) { animation:nc-forward 220ms var(--nc-settle); }
+  .sidebar-item[aria-current] svg,.nc-row strong,.nc-avatar i,.nc-receipt svg,
+  .nc-badge,.unread-badge { animation:nc-badge 220ms var(--nc-ease); }
+  .nc-filter-toggle svg { transition:transform 180ms var(--nc-ease); }
+  #nc-filter-options:not([hidden]),.nc-conversation-actions,.nc-safety-options,.nc-settings-menu {
+    transform-origin:top right;
+    animation:nc-pop 165ms var(--nc-settle);
+  }
+  .nc-settings-menu { transform-origin:top left; }
+  .nc-settings-overlay,.nc-options-shade,.nc-action-dialog[open]::backdrop,
+  .nx-cover[open]::backdrop { animation:nc-fade 150ms ease-out; }
+  .nc-filter-results,.nc-page>input,.nc-stories,.nc-inbox-empty,.nc-center,.nc-pair,
+  .nc-shell [role=alert],.nx-settings [role=status],.nx-panel [role=status],
+  .nc-quick,.nc-action-grid,.nc-card-info,.nc-day,.nc-photo img {
+    animation:nc-reveal 185ms var(--nc-ease);
+  }
+  /* Keep fixed dialogs and the keyboard-aware composer in their own coordinate space. */
+  .nc-conversation-frame,.nx-settings,.nc-settings-home,.nx-scroll,
+  .nc-action-dialog[open],.nc-settings-home .nc-identity {
+    animation:nc-fade 180ms ease-out;
+  }
+  .nc-contact,.nc-settings-list,.nx-settings>div:last-child,.nx-settings>header h1,
+  .nx-panel>header h2,.nx-identity,.nc-joined,.nc-empty {
+    animation:nc-reveal 210ms var(--nc-settle);
+  }
+  .nx-settings>div:last-child { animation-name:nc-forward; }
+  .nc-settings-list button { animation:nc-reveal 220ms var(--nc-settle) backwards; }
+  .nc-settings-list button:nth-child(2) { animation-delay:25ms; }
+  .nc-settings-list button:nth-child(3) { animation-delay:50ms; }
+  .nc-settings-list button:nth-child(4) { animation-delay:75ms; }
+  .nc-settings-list button:nth-child(5) { animation-delay:100ms; }
+  .nc-settings-list button>svg { transition:translate 150ms var(--nc-ease); }
+  .nc-settings-list button:active>svg { translate:3px 0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after,dialog::backdrop {
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    animation-delay:0s !important;
+    transition-duration:0s !important;
+    transition-delay:0s !important;
+    scroll-behavior:auto !important;
+  }
+}

@@ -1,0 +1,35 @@
+  const { activeThread, setActiveThread, previewMedia, setPreviewMedia } = useChat();
+  const [dockOpen, setDockOpen] = React.useState(false);
+  const { setActiveChannelId } = useChat();
+  const [page, setPage] = React.useState('home');
+  function go(next) {
+    setIsSettingsModalOpen(false);
+    setDockOpen(false);
+    setActiveChannelId(null);
+    setPage(next);
+  }
+  React.useEffect(() => { setDockOpen(false); }, [activeChannelId, user?.id]);
+  React.useEffect(() => {
+    function escape(event) {
+      if (event.key !== 'Escape') return;
+      if (dockOpen) setDockOpen(false);
+    }
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [dockOpen]);
+  React.useEffect(() => {
+    function back() {
+      if (dockOpen) setDockOpen(false);
+      else if (previewMedia) setPreviewMedia(null);
+      else if (isProfileModalOpen) setIsProfileModalOpen(false);
+      else if (isSettingsModalOpen) setIsSettingsModalOpen(false);
+      else if (isSearchModalOpen) setIsSearchModalOpen(false);
+      else if (isNotificationDrawerOpen) setIsNotificationDrawerOpen(false);
+      else if (isMemberDrawerOpen) setIsMemberDrawerOpen(false);
+      else if (activeThread) setActiveThread(null);
+      else if (activeChannelId || page !== 'home') go('home');
+      else window.ReactNativeWebView.postMessage(JSON.stringify({type:'background'}));
+    }
+    window.addEventListener('mobile-back', back);
+    return () => window.removeEventListener('mobile-back', back);
+  });

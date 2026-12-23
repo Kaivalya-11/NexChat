@@ -1,0 +1,35 @@
+{
+  "timestamp": "2026-12-23T00:44:04+05:30",
+  "start": "2026-12-23T00:37:01+05:30",
+  "revision": "ffb064d24c87ffb35fe531fc2989df24b4924be9",
+  "matched": 101,
+  "source_count": 101,
+  "device": "CPH2717",
+  "android": "17",
+  "sdk": "37",
+  "size": "Physical size: 1080x2392",
+  "density": "Physical density: 480",
+  "font_scale": "1.0",
+  "package": "com.nativechat.app",
+  "debug": true,
+  "expo_launcher": true,
+  "metadata": [
+    "versionCode=1 minSdk=24 targetSdk=36",
+    "versionName=1.0.0",
+    "android.permission.POST_NOTIFICATIONS: granted=false",
+    "android.permission.CAMERA: granted=false",
+    "android.permission.RECORD_AUDIO: granted=false"
+  ],
+  "environment": "User authorized synthetic user and group administrator, read-only. Runtime API origin and account privileges not independently verified.",
+  "metro": "Host port 8081 returned running, matching project root. No ADB reverse. Live JS revision unknown.",
+  "tools": "Platform tools ADB, UIAutomator XML and masked screencap. Android target only.",
+  "renderer": "Embedded WebView observed via Android hierarchy. No browser used.",
+  "log_sample": {
+    "fatal_signatures": 0,
+    "ReactNativeJS_error_tags": 0,
+    "scope": "current process, bounded buffer only. No raw messages stored."
+  },
+  "memory_snapshot": [
+    "TOTAL PSS:   393089            TOTAL RSS:   278828       TOTAL SWAP PSS:   269186"
+  ]
+}

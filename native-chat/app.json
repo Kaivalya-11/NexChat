@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "NexChat",
+    "slug": "native-chat",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.nativechat.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "NexChat uses the camera for photos and video calls.",
+        "NSMicrophoneUsageDescription": "NexChat uses the microphone for voice notes and calls."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/nexchat-indigo.png",
+        "backgroundColor": "#191922"
+      },
+      "package": "com.nativechat.app",
+      "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE",
+        "CAMERA",
+        "RECORD_AUDIO",
+        "POST_NOTIFICATIONS"
+      ],
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "web": {
+      "favicon": "./assets/nexchat-favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-router",
+      "expo-audio",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/nexchat-indigo.png",
+          "backgroundColor": "#191922",
+          "imageWidth": 152
+        }
+      ]
+    ],
+    "extra": {
+      "API_URL": "https://nexchat-backend-oez5.onrender.com/api",
+      "SOCKET_URL": "https://nexchat-backend-oez5.onrender.com",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "40f4ed3e-70e5-4bce-9382-d0b54bd7be35"
+      }
+    },
+    "owner": "kaivalya_11",
+    "scheme": "nexchat",
+    "icon": "./assets/nexchat-indigo.png"
+  }
+}
