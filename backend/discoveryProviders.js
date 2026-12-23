@@ -47,7 +47,14 @@ function authorize(provider, state, cfg) {
 
 async function request(url, options) {
   const response = await fetch(url, {...options, redirect:'error', signal:AbortSignal.timeout(12000)});
-  if (!response.ok) throw Error('Provider request failed');
+  if (!response.ok) {
+    const path = new URL(url).pathname;
+    const step = options.method==='POST' ? 'token' : path.endsWith('/following') ? 'following' :
+      path.endsWith('/connections') ? 'contacts' : 'profile';
+    // Never log the provider response, query, account ID or token.
+    console.warn('[connections]',new URL(url).hostname,step,response.status);
+    throw Object.assign(Error('Provider request failed'), {step,status:response.status});
+  }
   return response.json();
 }
 
@@ -65,7 +72,16 @@ async function sync(provider, code, expectedEmail, cfg, http=request) {
     const matches = new Set();
     const params = new URLSearchParams({max_results:'1000'});
     for (let page=0;page<20;page++) {
-      const result = await read(encodeURIComponent(me.id)+'/following?'+params);
+      let result;
+      try {
+        result = await read(encodeURIComponent(me.id)+'/following?'+params);
+      } catch (error) {
+        // Identity was verified. Do not use incomplete follow lists for matching.
+        if (error.step==='following' && [402,403,429].includes(error.status)) {
+          return {identity:fingerprint(provider,me.id),matches:[],limited:true};
+        }
+        throw error;
+      }
       if (result.errors?.length || !result.meta) throw Error('Incomplete following list');
       for (const person of result.data || []) if (person.id) matches.add(fingerprint(provider,person.id));
       if (!result.meta.next_token) return {identity:fingerprint(provider,me.id),matches:[...matches]};

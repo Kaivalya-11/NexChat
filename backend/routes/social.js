@@ -52,9 +52,18 @@ router.get('/', async (req, res) => {
   const friends = ids(me.friends).filter((id) => !omit.includes(id));
   const query = clean(req.query.q).replace(/^@/, '');
   const discovery = req.query.recommend === 'connections' ? await discoveryLinks.recommendations(me) : null;
+  const directory = req.query.recommend === 'directory';
+  const pageSize = 200;
   const exact = decode(query);
   const filter = { _id: { $nin: [a, ...omit] }, isSuspended: { $ne: true }, isDeactivated: { $ne: true } };
-  if (discovery) {
+  if (directory) {
+    if (req.query.after !== undefined) {
+      if (!valid(req.query.after)) return fail(res, 'Invalid directory cursor');
+      filter._id.$gt = req.query.after;
+    }
+    filter.discoverable = { $ne: false };
+    res.set('Cache-Control', 'no-store');
+  } else if (discovery) {
     filter._id.$in = discovery.ids;
     filter.discoverable = { $ne: false };
     res.set('Cache-Control', 'no-store');
@@ -66,7 +75,8 @@ router.get('/', async (req, res) => {
   const [people, contacts, blockedList, inbox, connections, rooms, myRooms, shared, dms] = await Promise.all([
     User.find(filter)
       .select('username displayName avatar friends showMutual allowRequests allowFriends interests city nearbyUntil')
-      .limit(200),
+      .sort(directory ? { _id: 1 } : {})
+      .limit(directory ? pageSize + 1 : pageSize),
     User.find({ _id: { $in: friends } }).select('username avatar showMutual'),
     User.find({ _id: { $in: me.blocked } }).select('username avatar'),
     Request.find({ $or: [{ from: a }, { to: a }] })
@@ -85,6 +95,8 @@ router.get('/', async (req, res) => {
     User.find({ _id: { $in: friends }, 'circles.members': a }).select('username avatar circles'),
     Channel.find({ isGroup: false, members: a }).select('members'),
   ]);
+  const nextCursor = directory && people.length > pageSize ? String(people[pageSize - 1]._id) : null;
+  if (nextCursor) people.pop();
   const mutualSet = new Set(contacts.filter((u) => u.showMutual).map((u) => String(u._id)));
   const cards = people
     .map((u) => {
@@ -122,7 +134,8 @@ router.get('/', async (req, res) => {
     me: short(me),
     preferences: preferences(me),
     people: cards,
-    ...(discovery && { discovery: { mode: 'connections', available: discovery.available, connected: discovery.connected } }),
+    ...(directory && { nextCursor }),
+    ...(discovery && { discovery: { mode: 'connections', available: discovery.available, connected: discovery.connected, limited: discovery.limited } }),
     contacts: contacts.map(short),
     blocked: blockedList.map(short),
     circles: me.circles.map((c) => ({

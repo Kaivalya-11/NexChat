@@ -39,6 +39,8 @@ async function run(){
     const url=new URL(raw), name=opts.body?.get('code')||opts.headers.Authorization.slice(7);
     const google=url.hostname.endsWith('googleapis.com');
     let result;
+    if(name==='NoCredits' && url.pathname.endsWith('/following'))return new Response('',{status:402});
+    if(name==='Blocked' && url.pathname.endsWith('/me'))return new Response('',{status:403});
     if(opts.method==='POST')result={access_token:name};
     else if(url.pathname.endsWith('/assigned_instagram_accounts')) {
       assert.equal(url.hostname,'graph.facebook.com');
@@ -61,7 +63,7 @@ async function run(){
   };
   async function link(name,provider,as=name,fail=false){
     const path='/connections/'+provider;
-    const {url}=await call(name,path+'/start','POST');
+    const {url}=await call(name,path+'/start','POST',{returnToApp:provider!=='facebook'});
     if(provider==='instagram'){
       const auth=new URL(url);
       assert.equal(auth.origin,'https://www.facebook.com');
@@ -75,8 +77,11 @@ async function run(){
     assert.equal(first.status,fail?400:200);
     assert.equal((await realFetch(cb)).status,400,'no state reuse');
     if(fail)return;
-    const code=(await first.text()).match(/\b\d{8}\b/)[0];
-    await call(name,path+'/confirm','POST',{code});
+    const body=await first.text();
+    if(provider!=='facebook')assert.ok(body.includes('nexchat://connect/'+provider+'/'+state+'/'));
+    const code=body.match(/\b\d{8}\b/)[0];
+    const result=await call(name,path+'/confirm','POST',{code});
+    assert.equal(result.limited,as==='NoCredits');
     await call(name,path+'/confirm','POST',{code},400);
   }
   assert.deepEqual(await cards(),[]);
@@ -85,7 +90,11 @@ async function run(){
   await link('Alice','instagram');
   const ig=await mongoose.model('DiscoveryLink').findOne({provider:'instagram'});
   assert.equal(ig.identity,require('./discoveryProviders').fingerprint('instagram','7'));
+  await link('Alice','x','Blocked',true);
+  await link('Alice','x','NoCredits');
+  assert.deepEqual((await call('Alice','?recommend=connections')).discovery.limited,['x']);
   await link('Alice','x');
+  assert.deepEqual((await call('Alice','?recommend=connections')).discovery.limited,[]);
   await link('Bob','x');
   assert.deepEqual(await cards(),[]);
   await link('Cara','x');

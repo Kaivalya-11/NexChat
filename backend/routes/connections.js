@@ -10,13 +10,13 @@ const fields = {
   user: {type:mongoose.Schema.Types.ObjectId, required:true},
   provider: {type:String,enum:providers,required:true},
   expires: {type:Date,expires:0,required:true},
-  emailKey: String, identity:String, matches:[String]
+  limited:Boolean, emailKey: String, identity:String, matches:[String]
 };
 const linkSchema = new mongoose.Schema(fields);
 linkSchema.index({user:1,provider:1},{unique:true});
 linkSchema.index({provider:1,identity:1},{unique:true});
 const Link = mongoose.model('DiscoveryLink',linkSchema);
-const flowSchema = new mongoose.Schema({...fields,state:String,proof:String,stage:String});
+const flowSchema = new mongoose.Schema({...fields,mobile:Boolean,state:String,proof:String,stage:String});
 flowSchema.index({user:1,provider:1},{unique:true});
 flowSchema.index({state:1},{unique:true});
 const Flow = mongoose.model('DiscoveryFlow',flowSchema);
@@ -44,10 +44,28 @@ router.get('/:provider/callback',async(req,res)=>{
     const saved=await Flow.updateOne({_id:pending._id,stage:'syncing',expires:fresh()},
       {$set:{...result,stage:'ready',proof:fingerprint(pending.state,proof)}});
     if (!saved.modifiedCount) throw Error('Cancelled');
+    if (pending.mobile) {
+      // Only fixed destinations and server-generated values enter the return link.
+      const target='nexchat://connect/'+provider+'/'+pending.state+'/'+proof;
+      const nonce=crypto.randomBytes(16).toString('hex');
+      res.set('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; script-src 'nonce-"+nonce+"'");
+      return res.type('html').send('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">'+
+        '<title>NexChat</title><h2>Authorization received</h2><p><a href="'+target+'">Return to NexChat</a> to finish connecting.</p>'+
+        '<details><summary>Trouble opening the app?</summary><p>Enter this code in NexChat only: <strong>'+proof+'</strong>. Never share it.</p></details>'+
+        '<script nonce="'+nonce+'">location.replace('+JSON.stringify(target)+')</script>');
+    }
     res.send('NexChat connection code: '+proof+'\n\nReturn to Discover and enter this code to finish. Do not share it.');
-  } catch {
+  } catch (error) {
     await Flow.deleteOne({_id:pending._id});
-    res.status(400).send('Connection not completed. Check your account and permissions and try again in Discover.');
+    const message = error.message==='Cancelled' ? 'Authorization was cancelled. Return to NexChat to try again.' :
+      error.message==='Account mismatch' ? 'Use the verified email you signed up with in NexChat.' :
+      error.message==='Select one Instagram account' ? 'Select one Instagram business or creator account in Meta.' :
+      error.status===402 ? 'The provider requires API credits. NexChat needs to restore access.' :
+      error.status===429 ? 'The provider is limiting requests. Please try again later.' :
+      error.step==='token' ? 'The provider rejected sign-in. Start again in NexChat. If this continues, contact support.' :
+      error.status===403 ? 'The provider denied access. Check the requested permissions and try again.' :
+      'Connection not completed. Return to NexChat and try again.';
+    res.status(400).send(message);
   }
 });
 
@@ -58,7 +76,7 @@ router.post('/:provider/start',async(req,res)=>{
   const state=crypto.randomBytes(32).toString('hex');
   const key={user:req.user.id,provider};
   await Flow.findOneAndReplace(key,{...key,state,emailKey:emailKey(req.user.email),
-    stage:'start',expires:new Date(Date.now()+temporary)},{upsert:true});
+    mobile:req.body?.returnToApp===true,stage:'start',expires:new Date(Date.now()+temporary)},{upsert:true});
   res.json({url:authorize(provider,state,cfg)});
 });
 
@@ -74,8 +92,8 @@ router.post('/:provider/confirm',async(req,res)=>{
   try {
     await Link.deleteMany({provider,identity:flow.identity,expires:{$lte:new Date()}});
     await Link.findOneAndReplace(key,{...key,emailKey:flow.emailKey,identity:flow.identity,
-      matches:flow.matches,expires:new Date(Date.now()+lifetime)},{upsert:true});
-    res.json({connected:true});
+      limited:!!flow.limited,matches:flow.matches,expires:new Date(Date.now()+lifetime)},{upsert:true});
+    res.json({connected:true,limited:!!flow.limited});
   } catch (e) {
     if (e.code===11000) return res.status(409).json({error:'This account is already linked. Disconnect it first.'});
     throw e;
@@ -104,6 +122,6 @@ async function recommendations(user) {
     const rows=await Link.find(filter).select('user').lean();
     for (const row of rows) ids.add(String(row.user));
   }
-  return {ids:[...ids],available,connected};
+  return {ids:[...ids],available,connected,limited:links.filter(row=>row.limited).map(row=>row.provider)};
 }
 module.exports={router,recommendations};
